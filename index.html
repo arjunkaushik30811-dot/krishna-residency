@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Krishna Residency - Room Rent Portal</title>
+  <meta name="description" content="Krishna Residency Room Rent Management Portal for Tenants and Admin.">
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, sans-serif; }
+    body { margin: 0; background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 100%); color: #1e293b; min-height: 100vh; }
+    .header { background: linear-gradient(135deg, #1e3a8a, #2563eb); color: white; padding: 18px; text-align: center; font-size: 21px; font-weight: 700; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25); }
+    .container { max-width: 520px; margin: 22px auto; padding: 14px; }
+    .card { background: white; padding: 22px; border-radius: 16px; box-shadow: 0 10px 25px rgba(15, 23, 42, 0.06); border: 1px solid #f1f5f9; margin-bottom: 18px; }
+    label { font-size: 13px; font-weight: 600; color: #475569; }
+    input, select { width: 100%; padding: 12px 14px; margin: 6px 0 15px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 15px; background: #f8fafc; }
+    input:focus, select:focus { outline: none; border-color: #2563eb; background: #fff; }
+    button { width: 100%; padding: 13px; background: linear-gradient(135deg, #2563eb, #1d4ed8); color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer; }
+    .btn-green { background: linear-gradient(135deg, #16a34a, #15803d); }
+    .btn-red { background: #ef4444; width: auto; padding: 7px 14px; font-size: 13px; border-radius: 8px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; background: #e2e8f0; padding: 5px; border-radius: 12px; }
+    .tab { flex: 1; padding: 10px; background: transparent; color: #475569; border-radius: 9px; text-align: center; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .tab.active { background: white; color: #1e40af; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; text-align: center; margin: 14px 0; }
+    .stat-box { background: #f8fafc; padding: 12px 8px; border-radius: 12px; border: 1px solid #e2e8f0; }
+    .stat-box div:first-child { font-size: 12px; color: #64748b; font-weight: 600; margin-bottom: 4px; }
+    .stat-val { font-size: 17px; font-weight: 700; color: #0f172a; }
+    .due { color: #dc2626; }
+    .paid { color: #16a34a; }
+    .room-item { border-bottom: 1px solid #f1f5f9; padding: 14px 0; }
+    .room-item:last-child { border-bottom: none; }
+    .badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+    .badge-yes { background: #dcfce7; color: #166534; }
+    .badge-no { background: #fee2e2; color: #991b1b; }
+    .hidden { display: none; }
+    .loader { text-align: center; padding: 20px; font-weight: 600; color: #2563eb; }
+  </style>
+</head>
+<body>
+
+<div class="header">🏠 Krishna Residency Rent Portal</div>
+
+<div class="container">
+  <div id="loginBox" class="card">
+    <h3 style="margin-top:0;">Login Karein</h3>
+    <label>Room Number (ya Admin ID)</label>
+    <input type="text" id="loginUser" placeholder="Jaise: 101 ya admin">
+    <label>Password</label>
+    <input type="password" id="loginPass" placeholder="Apna password dalein">
+    <button type="button" onclick="doLogin()">Login</button>
+    <p id="loginErr" style="color:red; text-align:center;"></p>
+  </div>
+
+  <div id="loader" class="loader hidden">⏳ Loading data...</div>
+
+  <div id="tenantBox" class="hidden">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 id="tName" style="margin:0;"></h3>
+        <button type="button" class="btn-red" onclick="logout()">Logout</button>
+      </div>
+      <p id="tInfo" style="color:#64748b; font-size:14px;"></p>
+      <div class="stat-grid">
+        <div class="stat-box"><div>Total Rent</div><div id="tTotal" class="stat-val">₹0</div></div>
+        <div class="stat-box"><div>Paid</div><div id="tPaid" class="stat-val paid">₹0</div></div>
+        <div class="stat-box"><div>Balance Due</div><div id="tDue" class="stat-val due">₹0</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h4 style="margin-top:0;">📜 Payment History</h4>
+      <div id="tHistory"></div>
+    </div>
+  </div>
+
+  <div id="adminBox" class="hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <strong>👑 Admin Panel</strong>
+      <button type="button" class="btn-red" onclick="logout()">Logout</button>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" id="btnTabRooms" onclick="showTab('tabRooms')">Rooms & Due</div>
+      <div class="tab" id="btnTabPay" onclick="showTab('tabPay')">+ Rent Entry</div>
+      <div class="tab" id="btnTabAdd" onclick="showTab('tabAddRoom')">+ Room/Tenant</div>
+    </div>
+
+    <div id="tabRooms" class="card">
+      <div class="stat-grid">
+        <div class="stat-box"><div>Total Rent</div><div id="aTotal" class="stat-val">₹0</div></div>
+        <div class="stat-box"><div>Total Paid</div><div id="aPaid" class="stat-val paid">₹0</div></div>
+        <div class="stat-box"><div>Total Due</div><div id="aDue" class="stat-val due">₹0</div></div>
+      </div>
+      <div id="adminRoomList"></div>
+    </div>
+
+    <div id="tabPay" class="card hidden">
+      <h4 style="margin-top:0;">💰 Naya Rent Jama Karein</h4>
+      <label>Room Number Chunein</label>
+      <select id="payRoom"></select>
+      <label>Payment Date</label>
+      <input type="date" id="payDate">
+      <label>Amount (₹)</label>
+      <input type="number" id="payAmt" placeholder="Jaise: 4000">
+      <label>Rent Month</label>
+      <input type="text" id="payMonth" placeholder="Jaise: December 2026">
+      <label>Status</label>
+      <select id="payStatus">
+        <option value="Paid">Paid</option>
+        <option value="Partial">Partial</option>
+        <option value="Pending">Pending</option>
+      </select>
+      <button type="button" class="btn-green" onclick="submitPayment()">Save Rent Payment</button>
+    </div>
+
+    <div id="tabAddRoom" class="card hidden">
+      <h4 style="margin-top:0;">🏠 Naya Kirayedar / Room Add Karein</h4>
+      <input type="hidden" id="editRowIndex">
+      <label>Room Number</label>
+      <input type="text" id="rNum" placeholder="Jaise: 102">
+      <label>Tenant Name</label>
+      <input type="text" id="rName" placeholder="Kirayedar ka naam">
+      <label>Move In Date</label>
+      <input type="date" id="rMoveIn">
+      <label>Monthly Rent (₹)</label>
+      <input type="number" id="rRent" placeholder="4000">
+      <label>Contact Number</label>
+      <input type="text" id="rContact" placeholder="Mobile number">
+      <label>Login Password (Tenant ke liye)</label>
+      <input type="text" id="rPass" placeholder="Jaise: 102@123">
+      <label>Active Status</label>
+      <select id="rActive">
+        <option value="Yes">Yes (Abhi reh raha hai)</option>
+        <option value="No">No (Chala gaya)</option>
+      </select>
+      <label>Check-Out Date (Optional)</label>
+      <input type="date" id="rCheckOut">
+      <button type="button" onclick="submitRoom()">Save Room Details</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const API_URL = "https://script.google.com/macros/s/AKfycbz1tVyZfjmC4baxUs7zU0sU97nV8Kif0cdZXg-MwKp7eTD9Mt6Cpl51_0qR5M4eCrk5/exec";
+  let globalRooms = [];
+
+  async function callApi(payload) {
+    const res = await fetch(API_URL, {
+      method: "POST",
+      body: JSON.stringify(payload)
+    });
+    return await res.json();
+  }
+
+  async function doLogin() {
+    const u = document.getElementById('loginUser').value;
+    const p = document.getElementById('loginPass').value;
+    document.getElementById('loginErr').innerText = "";
+    document.getElementById('loader').classList.remove('hidden');
+
+    try {
+      const res = await callApi({ action: "login", user: u, pass: p });
+      document.getElementById('loader').classList.add('hidden');
+      if (!res || !res.success) {
+        document.getElementById('loginErr').innerText = res ? res.message : "Error!";
+        return;
+      }
+      document.getElementById('loginBox').classList.add('hidden');
+      if (res.role === 'tenant') renderTenant(res);
+      if (res.role === 'admin') renderAdmin(res);
+    } catch (err) {
+      document.getElementById('loader').classList.add('hidden');
+      document.getElementById('loginErr').innerText = "Network Error! Dobara try karein.";
+    }
+  }
+
+  function renderTenant(res) {
+    document.getElementById('tenantBox').classList.remove('hidden');
+    const r = res.room;
+    document.getElementById('tName').innerText = "Room " + r.roomNumber + " - " + r.name;
+    document.getElementById('tInfo').innerText = "Move-in: " + r.moveInDate + " | Monthly Rent: ₹" + r.monthlyRent + " | Months: " + r.months;
+    document.getElementById('tTotal').innerText = "₹" + r.totalRent;
+    document.getElementById('tPaid').innerText = "₹" + r.paidAmount;
+    document.getElementById('tDue').innerText = "₹" + r.balanceDue;
+
+    let html = res.payments.length ? "" : "<p>Abhi koi payment record nahi hai.</p>";
+    res.payments.forEach(function(p) {
+      html += '<div class="room-item"><strong>₹' + p.paidAmount + '</strong> (' + (p.rentMonth || 'Rent') + ') - <span class="paid">' + p.status + '</span><br><small style="color:#64748b;">Date: ' + p.paymentDate + '</small></div>';
+    });
+    document.getElementById('tHistory').innerHTML = html;
+  }
+
+  function renderAdmin(res) {
+    document.getElementById('adminBox').classList.remove('hidden');
+    globalRooms = res.rooms;
+    let tRent = 0, tPaid = 0, tDue = 0;
+    let listHtml = "";
+    let selectHtml = "";
+
+    res.rooms.forEach(function(r, idx) {
+      tRent += r.totalRent;
+      tPaid += r.paidAmount;
+      tDue += r.balanceDue;
+      let badge = r.active === "Yes" ? '<span class="badge badge-yes">Active</span>' : '<span class="badge badge-no">Inactive</span>';
+
+Use code with caution.
+listHtml += '' +
+'Room ' + r.roomNumber + ': ' + r.name + '' + badge + '' +
+'Rent: ₹' + r.monthlyRent + '/mo | Pass: ' + r.password + ' | Ph: ' + r.contact + '' +
+'Total: ₹' + r.totalRent + ' | Paid: ₹' + r.paidAmount + ' | Due: ₹' + r.balanceDue + '' +
+'✏️ Edit Details' +
+'';
+selectHtml += 'Room ' + r.roomNumber + ' - ' + r.name + '';
+});
+document.getElementById('aTotal').innerText = "₹" + tRent;
+document.getElementById('aPaid').innerText = "₹" + tPaid;
+document.getElementById('aDue').innerText = "₹" + tDue;
+document.getElementById('adminRoomList').innerHTML = listHtml;
+document.getElementById('payRoom').innerHTML = selectHtml;
+}
+function showTab(id) {
+document.getElementById('tabRooms').classList.add('hidden');
+document.getElementById('tabPay').classList.add('hidden');
+document.getElementById('tabAddRoom').classList.add('hidden');
+document.getElementById(id).classList.remove('hidden');
+document.getElementById('btnTabRooms').classList.remove('active');
+document.getElementById('btnTabPay').classList.remove('active');
+document.getElementById('btnTabAdd').classList.remove('active');
+if (id === 'tabRooms') document.getElementById('btnTabRooms').classList.add('active');
+if (id === 'tabPay') document.getElementById('btnTabPay').classList.add('active');
+if (id === 'tabAddRoom') document.getElementById('btnTabAdd').classList.add('active');
+}
+async function submitPayment() {
+const data = {
+roomNumber: document.getElementById('payRoom').value,
+paymentDate: document.getElementById('payDate').value,
+paidAmount: document.getElementById('payAmt').value,
+rentMonth: document.getElementById('payMonth').value,
+status: document.getElementById('payStatus').value
+};
+if (!data.paymentDate || !data.paidAmount) return alert("Date aur Amount zaroor bharein!");
+document.getElementById('loader').classList.remove('hidden');
+const res = await callApi({ action: "addPayment", data: data });
+document.getElementById('loader').classList.add('hidden');
+alert("Rent Payment Save Ho Gaya!");
+document.getElementById('payAmt').value = "";
+renderAdmin(res);
+showTab('tabRooms');
+}
+function editRoom(idx) {
+const r = globalRooms[idx];
+document.getElementById('editRowIndex').value = r.rowIndex;
+document.getElementById('rNum').value = r.roomNumber;
+document.getElementById('rName').value = r.name;
+document.getElementById('rRent').value = r.monthlyRent;
+document.getElementById('rContact').value = r.contact;
+document.getElementById('rPass').value = r.password;
+document.getElementById('rActive').value = r.active;
+showTab('tabAddRoom');
+}
+async function submitRoom() {
+const data = {
+rowIndex: document.getElementById('editRowIndex').value,
+roomNumber: document.getElementById('rNum').value,
+name: document.getElementById('rName').value,
+moveInDate: document.getElementById('rMoveIn').value,
+monthlyRent: document.getElementById('rRent').value,
+contact: document.getElementById('rContact').value,
+password: document.getElementById('rPass').value,
+active: document.getElementById('rActive').value,
+checkOutDate: document.getElementById('rCheckOut').value
+};
+if (!data.roomNumber || !data.name || !data.moveInDate) return alert("Room Number, Name aur Move In Date zaroori hai!");
+document.getElementById('loader').classList.remove('hidden');
+const res = await callApi({ action: "saveRoom", data: data });
+document.getElementById('loader').classList.add('hidden');
+alert("Room Details Save Ho Gayi!");
+document.getElementById('editRowIndex').value = "";
+renderAdmin(res);
+showTab('tabRooms');
+}
+function logout() {
+document.getElementById('tenantBox').classList.add('hidden');
+document.getElementById('adminBox').classList.add('hidden');
+document.getElementById('loginUser').value = "";
+document.getElementById('loginPass').value = "";
+document.getElementById('loginErr').innerText = "";
+document.getElementById('loginBox').classList.remove('hidden');
+}
