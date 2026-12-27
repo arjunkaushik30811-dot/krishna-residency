@@ -4,7 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Krishna Residency - Room Rent Portal</title>
-  <meta name="description" content="Krishna Residency Room Rent Management Portal for Tenants and Admin.">
   <style>
     * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, sans-serif; }
     body { margin: 0; background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 100%); color: #1e293b; min-height: 100vh; }
@@ -70,7 +69,6 @@
       <div id="tHistory"></div>
     </div>
   </div>
-
   <div id="adminBox" class="hidden">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
       <strong>👑 Admin Panel</strong>
@@ -139,12 +137,13 @@
 </div>
 
 <script>
-  const API_URL = "https://script.google.com/macros/s/AKfycbz1tVyZfjmC4baxUs7zU0sU97nV8Kif0cdZXg-MwKp7eTD9Mt6Cpl51_0qR5M4eCrk5/exec";
+  const API_URL ="https://sites.google.com/view/krishna-residency/home";
   let globalRooms = [];
 
   async function callApi(payload) {
     const res = await fetch(API_URL, {
       method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify(payload)
     });
     return await res.json();
@@ -168,7 +167,7 @@
       if (res.role === 'admin') renderAdmin(res);
     } catch (err) {
       document.getElementById('loader').classList.add('hidden');
-      document.getElementById('loginErr').innerText = "Network Error! Dobara try karein.";
+      document.getElementById('loginErr').innerText = "Error: " + err.message;
     }
   }
 
@@ -201,87 +200,99 @@
       tDue += r.balanceDue;
       let badge = r.active === "Yes" ? '<span class="badge badge-yes">Active</span>' : '<span class="badge badge-no">Inactive</span>';
 
-Use code with caution.
-listHtml += '' +
-'Room ' + r.roomNumber + ': ' + r.name + '' + badge + '' +
-'Rent: ₹' + r.monthlyRent + '/mo | Pass: ' + r.password + ' | Ph: ' + r.contact + '' +
-'Total: ₹' + r.totalRent + ' | Paid: ₹' + r.paidAmount + ' | Due: ₹' + r.balanceDue + '' +
-'✏️ Edit Details' +
-'';
-selectHtml += 'Room ' + r.roomNumber + ' - ' + r.name + '';
-});
-document.getElementById('aTotal').innerText = "₹" + tRent;
-document.getElementById('aPaid').innerText = "₹" + tPaid;
-document.getElementById('aDue').innerText = "₹" + tDue;
-document.getElementById('adminRoomList').innerHTML = listHtml;
-document.getElementById('payRoom').innerHTML = selectHtml;
-}
-function showTab(id) {
-document.getElementById('tabRooms').classList.add('hidden');
-document.getElementById('tabPay').classList.add('hidden');
-document.getElementById('tabAddRoom').classList.add('hidden');
-document.getElementById(id).classList.remove('hidden');
-document.getElementById('btnTabRooms').classList.remove('active');
-document.getElementById('btnTabPay').classList.remove('active');
-document.getElementById('btnTabAdd').classList.remove('active');
-if (id === 'tabRooms') document.getElementById('btnTabRooms').classList.add('active');
-if (id === 'tabPay') document.getElementById('btnTabPay').classList.add('active');
-if (id === 'tabAddRoom') document.getElementById('btnTabAdd').classList.add('active');
-}
-async function submitPayment() {
-const data = {
-roomNumber: document.getElementById('payRoom').value,
-paymentDate: document.getElementById('payDate').value,
-paidAmount: document.getElementById('payAmt').value,
-rentMonth: document.getElementById('payMonth').value,
-status: document.getElementById('payStatus').value
-};
-if (!data.paymentDate || !data.paidAmount) return alert("Date aur Amount zaroor bharein!");
-document.getElementById('loader').classList.remove('hidden');
-const res = await callApi({ action: "addPayment", data: data });
-document.getElementById('loader').classList.add('hidden');
-alert("Rent Payment Save Ho Gaya!");
-document.getElementById('payAmt').value = "";
-renderAdmin(res);
-showTab('tabRooms');
-}
-function editRoom(idx) {
-const r = globalRooms[idx];
-document.getElementById('editRowIndex').value = r.rowIndex;
-document.getElementById('rNum').value = r.roomNumber;
-document.getElementById('rName').value = r.name;
-document.getElementById('rRent').value = r.monthlyRent;
-document.getElementById('rContact').value = r.contact;
-document.getElementById('rPass').value = r.password;
-document.getElementById('rActive').value = r.active;
-showTab('tabAddRoom');
-}
-async function submitRoom() {
-const data = {
-rowIndex: document.getElementById('editRowIndex').value,
-roomNumber: document.getElementById('rNum').value,
-name: document.getElementById('rName').value,
-moveInDate: document.getElementById('rMoveIn').value,
-monthlyRent: document.getElementById('rRent').value,
-contact: document.getElementById('rContact').value,
-password: document.getElementById('rPass').value,
-active: document.getElementById('rActive').value,
-checkOutDate: document.getElementById('rCheckOut').value
-};
-if (!data.roomNumber || !data.name || !data.moveInDate) return alert("Room Number, Name aur Move In Date zaroori hai!");
-document.getElementById('loader').classList.remove('hidden');
-const res = await callApi({ action: "saveRoom", data: data });
-document.getElementById('loader').classList.add('hidden');
-alert("Room Details Save Ho Gayi!");
-document.getElementById('editRowIndex').value = "";
-renderAdmin(res);
-showTab('tabRooms');
-}
-function logout() {
-document.getElementById('tenantBox').classList.add('hidden');
-document.getElementById('adminBox').classList.add('hidden');
-document.getElementById('loginUser').value = "";
-document.getElementById('loginPass').value = "";
-document.getElementById('loginErr').innerText = "";
-document.getElementById('loginBox').classList.remove('hidden');
-}
+      listHtml += '<div class="room-item">';
+      listHtml += '<div style="display:flex; justify-content:space-between;"><strong>Room ' + r.roomNumber + ': ' + r.name + '</strong>' + badge + '</div>';
+      listHtml += '<div style="font-size:13px; color:#475569; margin:4px 0;">Rent: ₹' + r.monthlyRent + '/mo | Pass: <b>' + r.password + '</b> | Ph: ' + r.contact + '</div>';
+      listHtml += '<div style="font-size:14px;">Total: <b>₹' + r.totalRent + '</b> | Paid: <b class="paid">₹' + r.paidAmount + '</b> | Due: <b class="due">₹' + r.balanceDue + '</b></div>';
+      listHtml += '<button type="button" style="margin-top:6px; padding:6px; font-size:13px; background:#475569;" onclick="editRoom(' + idx + ')">Edit Details</button>';
+      listHtml += '</div>';
+
+      selectHtml += '<option value="' + r.roomNumber + '">Room ' + r.roomNumber + ' - ' + r.name + '</option>';
+    });
+
+    document.getElementById('aTotal').innerText = "₹" + tRent;
+    document.getElementById('aPaid').innerText = "₹" + tPaid;
+    document.getElementById('aDue').innerText = "₹" + tDue;
+    document.getElementById('adminRoomList').innerHTML = listHtml;
+    document.getElementById('payRoom').innerHTML = selectHtml;
+  }
+
+  function showTab(id) {
+    document.getElementById('tabRooms').classList.add('hidden');
+    document.getElementById('tabPay').classList.add('hidden');
+    document.getElementById('tabAddRoom').classList.add('hidden');
+    document.getElementById(id).classList.remove('hidden');
+
+    document.getElementById('btnTabRooms').classList.remove('active');
+    document.getElementById('btnTabPay').classList.remove('active');
+    document.getElementById('btnTabAdd').classList.remove('active');
+
+    if (id === 'tabRooms') document.getElementById('btnTabRooms').classList.add('active');
+    if (id === 'tabPay') document.getElementById('btnTabPay').classList.add('active');
+    if (id === 'tabAddRoom') document.getElementById('btnTabAdd').classList.add('active');
+  }
+
+  async function submitPayment() {
+    const data = {
+      roomNumber: document.getElementById('payRoom').value,
+      paymentDate: document.getElementById('payDate').value,
+      paidAmount: document.getElementById('payAmt').value,
+      rentMonth: document.getElementById('payMonth').value,
+      status: document.getElementById('payStatus').value
+    };
+    if (!data.paymentDate || !data.paidAmount) return alert("Date aur Amount zaroor bharein!");
+    document.getElementById('loader').classList.remove('hidden');
+    const res = await callApi({ action: "addPayment", data: data });
+    document.getElementById('loader').classList.add('hidden');
+    alert("Rent Payment Save Ho Gaya!");
+    document.getElementById('payAmt').value = "";
+    renderAdmin(res);
+    showTab('tabRooms');
+  }
+
+  function editRoom(idx) {
+    const r = globalRooms[idx];
+    document.getElementById('editRowIndex').value = r.rowIndex;
+    document.getElementById('rNum').value = r.roomNumber;
+    document.getElementById('rName').value = r.name;
+    document.getElementById('rRent').value = r.monthlyRent;
+    document.getElementById('rContact').value = r.contact;
+    document.getElementById('rPass').value = r.password;
+    document.getElementById('rActive').value = r.active;
+    showTab('tabAddRoom');
+  }
+
+  async function submitRoom() {
+    const data = {
+      rowIndex: document.getElementById('editRowIndex').value,
+      roomNumber: document.getElementById('rNum').value,
+      name: document.getElementById('rName').value,
+      moveInDate: document.getElementById('rMoveIn').value,
+      monthlyRent: document.getElementById('rRent').value,
+      contact: document.getElementById('rContact').value,
+      password: document.getElementById('rPass').value,
+      active: document.getElementById('rActive').value,
+      checkOutDate: document.getElementById('rCheckOut').value
+    };
+    if (!data.roomNumber || !data.name || !data.moveInDate) return alert("Room Number, Name aur Move In Date zaroori hai!");
+    document.getElementById('loader').classList.remove('hidden');
+    const res = await callApi({ action: "saveRoom", data: data });
+    document.getElementById('loader').classList.add('hidden');
+    alert("Room Details Save Ho Gayi!");
+    document.getElementById('editRowIndex').value = "";
+    renderAdmin(res);
+    showTab('tabRooms');
+  }
+
+  function logout() {
+    document.getElementById('tenantBox').classList.add('hidden');
+    document.getElementById('adminBox').classList.add('hidden');
+    document.getElementById('loginUser').value = "";
+    document.getElementById('loginPass').value = "";
+    document.getElementById('loginErr').innerText = "";
+    document.getElementById('loginBox').classList.remove('hidden');
+  }
+</script>
+</body>
+</html>
+
