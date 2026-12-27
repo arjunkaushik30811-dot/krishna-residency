@@ -127,14 +127,17 @@
 <script>
   const API_URL = "https://script.google.com/macros/s/AKfycbz1tVyZfjmC4baxUs7zU0sU97nV8Kif0cdZXg-MwKp7eTD9Mt6Cpl51_0qR5M4eCrk5/exec";
   let globalRooms = [];
-  async function callApi(payload) {
-    const res = await fetch(API_URL, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(payload)
+    async function callApi(payload) {
+    const params = new URLSearchParams({
+      action: payload.action,
+      user: payload.user || "",
+      pass: payload.pass || "",
+      data: payload.data ? JSON.stringify(payload.data) : ""
     });
+    const res = await fetch(API_URL + "?" + params.toString());
     return await res.json();
   }
+
   async function doLogin() {
     const u = document.getElementById('loginUser').value;
     const p = document.getElementById('loginPass').value;
